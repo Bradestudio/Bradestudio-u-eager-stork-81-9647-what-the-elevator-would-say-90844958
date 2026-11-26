@@ -45,10 +45,14 @@ def main():
         sys.exit("entry must contain the elevator's refusal")
     if not text.endswith("You're welcome."):
         sys.exit("entry must close with the smug thank-you")
+    data = text.encode("utf-8")
+    if len(data) != len(text):
+        # The tie-break is by bytes: the entry is designed ASCII
+        # so its byte count equals its character count.
+        sys.exit("entry must be ASCII so bytes equal characters")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    data = text.encode("utf-8")
     with open(path, "wb") as fh:
         fh.write(data)
     # Re-read and verify the file is exactly the gated text, no newline.
@@ -56,6 +60,8 @@ def main():
         written = fh.read()
     if written != data:
         sys.exit("entry.txt does not match the gated text")
+    if b"\n" in written or b"\r" in written:
+        sys.exit("entry.txt must be exactly one line")
     print("wrote %s (%d chars, %d bytes, 1 line)"
           % (path, len(text), len(data)))
 
